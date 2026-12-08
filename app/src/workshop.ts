@@ -2,8 +2,8 @@ import * as T from 'three'
 import {catalog,Park,dimensions,doorway,gate,roadStroke,type Kind,type Placement,type Point} from './construction'
 import {half} from './map'
 import {prefab} from './prefabs'
-export function workshop(scene:T.Scene,shadows:()=>void){
- const park=new Park(),models=new Map<number,T.Group>(),warnings=new Map<number,T.Sprite>()
+export function workshop(scene:T.Scene,park:Park,shadows:()=>void){
+ const models=new Map<number,T.Group>(),warnings=new Map<number,T.Sprite>()
  const toolbar=document.querySelector<HTMLElement>('#workshop')!,cash=document.querySelector('#cash')!
  const warning=document.createElement('canvas');warning.width=warning.height=64
  const ctx=warning.getContext('2d')!;ctx.fillStyle='#aa592d';ctx.beginPath();ctx.arc(32,32,27,0,2*Math.PI);ctx.fill()
@@ -82,6 +82,7 @@ export function workshop(scene:T.Scene,shadows:()=>void){
   }}
   render()
  }
- render()
- return (c:Point,outside=false)=>{if(outside&&!chosen)return;target=c;demolish=false;if(!chosen){current=park.at(c)?.id;category=''}render()}
+ sync();render()
+ function choose(c:Point,outside=false){if(outside&&!chosen)return;target=c;demolish=false;if(!chosen){current=park.at(c)?.id;category=''}render()}
+ return {choose,canInspect:()=>!chosen}
 }

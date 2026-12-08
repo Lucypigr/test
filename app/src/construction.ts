@@ -27,16 +27,17 @@ export function doorway(p:Placement):Point{
  for(let i=0;i<p.turn;i++){[col,row]=[h-1-row,col];[w,h]=[h,w]}
  return {col:p.col+col,row:p.row+row}
 }
-const key=(c:Point)=>c.row*size+c.col
+export const key=(c:Point)=>c.row*size+c.col
 const inside=(p:Point)=>p.col>=0&&p.row>=0&&p.col<size&&p.row<size
 export const gate=(p:Point)=>p.row===size-1&&p.col>=14&&p.col<=17
-const neighbors=(p:Point)=>[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({col:p.col+x,row:p.row+y})).filter(inside)
+export const neighbors=(p:Point)=>[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({col:p.col+x,row:p.row+y})).filter(inside)
 function cells(p:Placement){
  const [w,h]=dimensions(p),out:Point[]=[]
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)out.push({col:p.col+x,row:p.row+y})
  return out
 }
 export class Park{
+ revision=0
  cash=50000
  buildings=new Map<number,Building>()
  occupancy=new Map<number,number>()
@@ -71,6 +72,7 @@ export class Park{
   return inside(p)&&(gate(p)||this.roads.has(key(p)))
  }
  private refresh(){
+  this.revision++
   this.roads.clear()
   const queue:Point[]=Array.from({length:4},(_,i)=>({col:14+i,row:size-1}))
   for(let i=0;i<queue.length;i++)for(const n of neighbors(queue[i])){

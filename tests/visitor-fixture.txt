@@ -1,0 +1,16 @@
+import {start} from './main'
+import {Park} from './construction'
+import {Visitors,visitorSettings} from './visitors'
+const park=new Park()
+function place(kind,col,row,turn=0){if(!park.place({kind,col,row,turn}))throw Error(kind)}
+for(let row=30;row>=7;row--)place('road',15,row)
+for(let col=16;col<=24;col++)place('road',col,19)
+for(let col=6;col<=14;col++)place('road',col,12)
+place('wheel',13,4);place('carousel',23,15);place('ship',4,9)
+const limit=Number(new URLSearchParams(location.search).get('n'))
+let seed=73
+const sim=new Visitors(park,{...visitorSettings,interval:5/limit,limit},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+sim.setEnabled(true)
+for(let i=0;i<300;i++)sim.step(1/30)
+window.fixtureGuests=sim
+start(park,sim)
