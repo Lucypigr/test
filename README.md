@@ -19,7 +19,7 @@ npm run dev
 
 ## GitHub Pages
 
-將本目錄作為 Repository 根目錄。在 Settings → Pages → Build and deployment 選 GitHub Actions。推送至 gh-pages 或從 Actions 手動執行 Deploy Tiny Park。完成後從 github-pages environment 開啟網址。Vite 使用相對 base，所有模型與紋理在瀏覽器生成。GitHub 部署無需後端或 API 金鑰。
+將本目錄作為 Repository 根目錄。目前沿用 gh-pages 分支發布，同時由 Actions 建置部署。提交前執行 npm run build，將產生的根目錄 index.html 與 assets 一併提交。推送至 gh-pages 或從 Actions 手動執行 Deploy Tiny Park。完成後從 github-pages environment 開啟網址。Vite 使用相對 base，所有模型與紋理在瀏覽器生成。GitHub 部署無需後端或 API 金鑰。
 
 ## 素材
 
