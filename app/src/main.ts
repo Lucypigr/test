@@ -2,6 +2,7 @@ import * as T from 'three'
 import {landscape} from './diorama'
 import {controls} from './controls'
 import {cell,half} from './map'
+import {workshop} from './workshop'
 import './style.css'
 const el=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as E
 function start(){
@@ -18,7 +19,8 @@ function start(){
   return (c:ReturnType<typeof cell>)=>{m.visible=!!c;if(c)m.position.set(c.col-half+.5,y,c.row-half+.5)}
  }
  const selected=marker('#f9cd67',.035)
- const input=controls(camera,canvas,marker('#d2efb2',.025),c=>{selected(c);el('coord').textContent=`X ${c.col}　 Y ${c.row}`})
+ const choose=workshop(scene,()=>{renderer.shadowMap.needsUpdate=true})
+ const input=controls(camera,canvas,marker('#d2efb2',.025),c=>{selected(c);choose(c);el('coord').textContent=`X ${c.col}　 Y ${c.row}`},c=>choose(c,true))
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/h,span=Math.max(32,57/aspect)
   Object.assign(camera,{top:span/2,bottom:-span/2,left:-span*aspect/2,right:span*aspect/2});camera.updateProjectionMatrix();renderer.setSize(w,h,false)

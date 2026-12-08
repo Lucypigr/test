@@ -34,6 +34,7 @@ export function landscape(scene:T.Scene){
    else for(let side of [-1,1])box(side*9.65,h,16.2,13.1,.075,.08,iron)
   }
  }
+ for(let x=-2;x<2;x++)box(x+.5,.035,15.5,.985,.07,.985,stone)
  // Gatehouse, ticket windows and striped canvas canopies.
  box(0,.01,17.1,9,.13,2.7,stone)
  for(const s of [-1,1]){

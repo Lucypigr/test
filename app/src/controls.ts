@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {cell} from './map'
-export function controls(camera:T.OrthographicCamera,canvas:HTMLCanvasElement,hover:(c:ReturnType<typeof cell>)=>void,select:(c:NonNullable<ReturnType<typeof cell>>)=>void){
+import {cell,half} from './map'
+export function controls(camera:T.OrthographicCamera,canvas:HTMLCanvasElement,hover:(c:ReturnType<typeof cell>)=>void,select:(c:NonNullable<ReturnType<typeof cell>>)=>void,outside:(point:{col:number,row:number})=>void){
  const orbit=new OrbitControls(camera,canvas)
  orbit.mouseButtons={LEFT:null as unknown as T.MOUSE,MIDDLE:T.MOUSE.PAN,RIGHT:T.MOUSE.ROTATE}
  orbit.touches={ONE:T.TOUCH.PAN,TWO:T.TOUCH.DOLLY_ROTATE};orbit.screenSpacePanning=false
@@ -19,7 +19,7 @@ export function controls(camera:T.OrthographicCamera,canvas:HTMLCanvasElement,ho
   hover(e.pointerType==='mouse'&&!e.buttons?pick(e):null)
  })
  canvas.addEventListener('pointerleave',()=>hover(null))
- canvas.addEventListener('pointerup',e=>{if(tap&&active.has(e.pointerId)){const c=pick(e);if(c)select(c)}tap=null;active.delete(e.pointerId)})
+ canvas.addEventListener('pointerup',e=>{if(tap&&active.has(e.pointerId)){const c=pick(e);if(c)select(c);else outside({col:Math.floor(hit.x+half),row:Math.floor(hit.z+half)})}tap=null;active.delete(e.pointerId)})
  function clear(){tap=null;active.clear();keys.clear();hover(null)}
  canvas.addEventListener('pointercancel',clear);window.addEventListener('blur',clear);window.addEventListener('orientationchange',clear)
  document.addEventListener('visibilitychange',clear)
