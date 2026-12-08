@@ -43,14 +43,16 @@ const people=['#dc735b','#488a92','#d8a64a','#927295'].map((shirt,i)=>{
 let t=0,playing=true,dusk=false;
 play.onclick=()=>{playing=!playing;play.textContent=playing?'Ⅱ 暫停遊戲':'▶ 繼續遊戲';};
 light.onclick=()=>{dusk=!dusk;sun.direction=new B.Vector3(-.8,dusk?-.37:-1,.48);sun.diffuse=color(dusk?'#ff9d6d':'#ffdeb0');sky.intensity=dusk?.52:.86;light.textContent=dusk?'☾ 切換午後':'☀ 切換暮色';document.querySelector('#state').textContent=(dusk?'暮色場':'午後場')+' · 拖曳旋轉視角';};
-function resize(){engine.resize();camera.fov=2*Math.atan(7/23*Math.max(1,1.65*canvas.clientHeight/canvas.clientWidth));}
+function resize(){engine.resize();camera.fov=2*Math.atan(6/23*Math.max(1,1.4*canvas.clientHeight/canvas.clientWidth));}
 resize();window.addEventListener('resize',resize);
-engine.runRenderLoop(()=>{if(playing)t+=Math.min(engine.getDeltaTime(),80)/1000;people.forEach(({p,legs},i)=>{if(i===0)return;const u=(t*.028+i/4)%1,v=path.getPointAt(u),d=path.getTangentAt(u);p.position.set(v.x,.14+.035*Math.abs(Math.sin(t*5+i)),v.z);p.rotation.y=Math.atan2(d.x,d.z);legs.forEach((l,j)=>l.rotation.x=.4*Math.sin(t*5+i+j*Math.PI));});scene.render();});
+engine.runRenderLoop(()=>{if(playing)t+=Math.min(engine.getDeltaTime(),80)/1000;people.forEach(({p,legs},i)=>{if(i===0||conversation===i-1)return;const u=(t*.028+i/4)%1,v=path.getPointAt(u),d=path.getTangentAt(u);p.position.set(v.x,.14+.035*Math.abs(Math.sin(t*5+i)),v.z);p.rotation.y=Math.atan2(d.x,d.z);legs.forEach((l,j)=>l.rotation.x=.4*Math.sin(t*5+i+j*Math.PI));});scene.render();});
 
 const hero=people[0].p;
 hero.position.set(0,.15,-1);
 const gem=round(0,1.9,0,.17,'#80df69',hero);
 gem.scaling.y=1.6;
+let conversation=null;
+const invitations=[["我想畫下這場市集，哪裡看得最清楚？","一起去涼亭寫生","推薦水果攤"],["我種的花剛開了，好想找人分享。","一起去看花","一起數燈籠"],["燈籠亮起來了，我想拍張合照。","幫忙拍照","討論花價"]];
 let energy=2, friends=0, flowers=0, task=null;
 const met=new Set();
 const actions=document.querySelector('#actions'), goal=document.querySelector('#goal'), message=document.querySelector('#message');
@@ -59,11 +61,22 @@ function refresh(){
  goal.textContent='小榆的午後心願　好友 '+friends+'/2　照料花圃 '+flowers+'/2　｜　體力 '+energy+'/3';
  actions.replaceChildren();
  function button(label,fn,disabled=false){const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;actions.append(b);}
+ if(conversation!==null){
+ const i=conversation, [question,yes,no]=invitations[i];
+ message.textContent=question;
+ for(const answer of (i%2?[yes,no]:[no,yes]))button(answer,()=>{
+  conversation=null;
+  if(answer===yes){met.add(i);friends++;message.textContent='你記住了對方的心願，交到一位新朋友。';}
+  else message.textContent='對方還有點心事。聽聽看，再換個提議吧。';
+  refresh();
+ },!playing);
+ return;
+ }
  if(won()){message.textContent='心願達成！新朋友約小榆明天再來看花。';button('再玩一天',()=>location.reload());return;}
  function go(label,x,z,finish,blocked=false,target=null){button(label,()=>{task={x,z,finish,target};message.textContent='小榆正在前往目的地…';refresh();},!!task||!playing||blocked);}
  for(const [i,name] of ['阿青','小晴','阿紫'].entries()){
  const npc=people[i+1].p;
- go('找'+name+'聊天',0,0,()=>{energy--;met.add(i);friends++;return name+'成為了你的朋友！';},energy===0||met.has(i)||friends>=2,npc);
+ go('找'+name+'聊天',0,0,()=>{energy--;conversation=i;return name+'向你招手。';},energy===0||met.has(i)||friends>=2,npc);
  }
  go('照料花圃',4,3.8,()=>{energy--;flowers++;round(4+flowers*.24,.32,4,.19,'#ff91b2');return '花開了！';},energy===0||flowers>=2);
  go('去長椅休息',3.4,-2.1,()=>{energy=3;return '休息好了，體力已回滿。';},energy===3);
@@ -82,3 +95,30 @@ scene.onBeforeRenderObservable.add(()=>{
 refresh();
 
 scene.executeWhenReady(()=>document.querySelector('#loading').hidden=true);
+
+// The market opens beneath a canopy of lanterns.
+for(let i=0;i<3;i++){
+ const x=-5+i*3.7,z=3.35;
+ box(x,.58,z,1.95,1,1,'#9b5a49');
+ box(x,1.12,z,2.15,.12,1.18,'#f5c69c');
+ for(const dx of [-.88,.88])box(x+dx,1.47,z,.09,1.9,.09,'#784d40');
+ for(let stripe=0;stripe<7;stripe++){
+  const awning=box(x+(stripe-3)*.32,2.35,z,.32,.12,1.75,stripe%2?'#ffe8c4':['#e27060','#53a49a','#dcaa55'][i]);
+  awning.rotation.x=-.15;
+ }
+ for(let j=0;j<7;j++)round(x-.7+j*.22,1.27,z,.14,['#da7058','#ffbd60','#89ad56'][i]);
+}
+const bulbs= new B.StandardMaterial('lantern glow',scene);
+bulbs.emissiveColor=color('#ffbb74');
+for(const z of [.55,2.8]){
+ const points=[];
+ for(let i=0;i<=12;i++){
+  const x=-6+i,y=3.35+.65*(x/6)**2;
+  points.push(new B.Vector3(x,y,z));
+  const lamp=round(x,y-.17,z,.16,'#ffbd74');
+  lamp.scaling.y=1.35;lamp.material=bulbs;
+ }
+ B.MeshBuilder.CreateLines('wire',{points},scene).color=color('#78584f');
+ for(const x of [-6,6])box(x,2,z,.08,4,.08,'#72564f');
+}
+light.click();
