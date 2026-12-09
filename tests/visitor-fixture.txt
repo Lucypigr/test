@@ -11,6 +11,7 @@ const limit=Number(new URLSearchParams(location.search).get('n'))
 let seed=73
 const sim=new Visitors(park,{...visitorSettings,interval:5/limit,limit},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
 sim.setEnabled(true)
-for(let i=0;i<300;i++)sim.step(1/30)
+for(let i=0;i<9000;i++){sim.step(1/30);if(sim.guests.size===limit&&[...park.rides.values()].every(r=>r.state==="Running"))break}
+window.fixturePark=park
 window.fixtureGuests=sim
 start(park,sim)

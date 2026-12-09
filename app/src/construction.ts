@@ -1,3 +1,4 @@
+import {Ride,fares,type RideKind,type Receipt} from './rides.ts'
 import {size} from './map.ts'
 
 export type Point={col:number,row:number}
@@ -38,6 +39,8 @@ function cells(p:Placement){
 }
 export class Park{
  revision=0
+ rides=new Map<number,Ride>()
+ transactions:Receipt[]=[]
  cash=50000
  buildings=new Map<number,Building>()
  occupancy=new Map<number,number>()
@@ -45,6 +48,7 @@ export class Park{
  private nextId=1
  at(p:Point){return inside(p)?this.buildings.get(this.occupancy.get(key(p))??-1):undefined}
  reason(p:Placement,moving?:number){
+  if(moving!==undefined&&this.rides.get(moving)?.busy)return '請先停止營運，等待遊客離開'
   for(const tile of cells(p)){
    if(!inside(tile))return '超出土地邊界'
    if(gate(tile))return '固定入口須保持暢通'
@@ -59,12 +63,13 @@ export class Park{
   const b={...p,id:old?.id??this.nextId++,paid:old?.paid??catalog[p.kind].cost}
   if(old)for(const c of cells(old))this.occupancy.delete(key(c))
   else this.cash-=b.paid
+  if(!old&&b.kind in fares)this.rides.set(b.id,new Ride(b.kind as RideKind))
   this.buildings.set(b.id,b);for(const c of cells(b))this.occupancy.set(key(c),b.id)
   this.refresh();return b
  }
  remove(id:number){
-  const b=this.buildings.get(id);if(!b)return
-  this.buildings.delete(id);for(const c of cells(b))this.occupancy.delete(key(c))
+  const b=this.buildings.get(id);if(!b||this.rides.get(id)?.busy)return
+  this.rides.delete(id);this.buildings.delete(id);for(const c of cells(b))this.occupancy.delete(key(c))
   this.cash+=Math.floor(b.paid/2);this.refresh()
  }
  connected(b:Building){

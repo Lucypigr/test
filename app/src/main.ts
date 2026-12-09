@@ -22,8 +22,8 @@ export function start(park=new Park(),sim=new Visitors(park)){
   return (c:ReturnType<typeof cell>)=>{m.visible=!!c;if(c)m.position.set(c.col-half+.5,y,c.row-half+.5)}
  }
  const selected=marker('#f9cd67',.035)
- const {choose,canInspect}=workshop(scene,park,()=>{renderer.shadowMap.needsUpdate=true})
- const crowd=people(scene,sim)
+ const {choose,canInspect,update,pose}=workshop(scene,park,()=>{renderer.shadowMap.needsUpdate=true})
+ const crowd=people(scene,sim,pose)
  let inspecting=false,guestId:number|undefined
  const inspectButton=el('inspect'),info=el('guestInfo'),mode=el<HTMLInputElement>('guestMode')
  mode.checked=sim.enabled;mode.onchange=()=>sim.setEnabled(mode.checked)
@@ -46,12 +46,12 @@ export function start(park=new Park(),sim=new Visitors(park)){
  let last=performance.now(),elapsed=0,count=0
  function frame(now:number){const dt=(now-last)/1000;last=now;input.update(Math.min(dt,.05));accumulator+=Math.min(dt,2)
  while(accumulator>=1/30){sim.step(1/30);accumulator-=1/30}
- crowd.update()
+ update();crowd.update()
  const total=String(sim.guests.size)
  if(el('guests').textContent!==total)el('guests').textContent=total
  const guest=guestId===undefined?undefined:sim.guests.get(guestId)
  info.hidden=!inspecting||!canInspect()
- const description=guest?`遊客 #${guest.id} · ${labels[guest.state]} · 目標：${guest.target?catalog[guest.target.kind].name:'園區入口'} · 已參觀 ${guest.visited.size} 處`:'點選遊客查看行程'
+ const description=guest?`遊客 #${guest.id} · ${labels[guest.state]} · 目標：${guest.target?catalog[guest.target.kind].name:'園區入口'} · 餘額 $${guest.money} · 已搭乘 ${guest.visited.size} 處`:'點選遊客查看行程'
  if(info.textContent!==description)info.textContent=description
  renderer.render(scene,camera);elapsed+=dt;count++
  if(elapsed>=.6){const r=renderer.info.render;el('stats').textContent=`${Math.round(count/elapsed)} FPS · ${r.calls} Draw Calls · ${r.triangles} Triangles`;elapsed=count=0}

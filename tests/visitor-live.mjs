@@ -21,8 +21,8 @@ try{
  assert.equal(await page.locator('#guestMode').isChecked(),false)
  await place('道路','road',15,30);await place('遊樂設施','carousel',14,26)
  await page.click('#settings');await page.check('#guestMode')
- await page.waitForFunction(()=>Number(document.querySelector('#guests').textContent)>0)
+ await page.waitForFunction(()=>Number(document.querySelector('#cash').textContent.replace(/[^0-9]/g,''))>43950)
  await page.uncheck('#guestMode');await page.waitForFunction(()=>document.querySelector('#guests').textContent==='0')
- assert.equal(await page.locator('#cash').textContent(),'$43,950')
- assert.deepEqual(errors,[]);console.log('Empty production game → construct road and carousel → spawn → exit; unchanged $43,950.')
+ const cash=Number((await page.locator('#cash').textContent()).replace(/[^0-9]/g,''));assert.ok(cash>43950);assert.equal((cash-43950)%15,0)
+ assert.deepEqual(errors,[]);console.log('Production carousel receipts after shutdown:',cash-43950)
 }finally{await browser.close()}

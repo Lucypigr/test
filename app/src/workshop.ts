@@ -1,3 +1,6 @@
+import {animateRide,visitorPose} from './ride-view'
+import {rideLabels} from './rides'
+import type {Visitor} from './visitors'
 import * as T from 'three'
 import {catalog,Park,dimensions,doorway,gate,roadStroke,type Kind,type Placement,type Point} from './construction'
 import {half} from './map'
@@ -55,6 +58,7 @@ export function workshop(scene:T.Scene,park:Park,shadows:()=>void){
   }else if(b){
    content=`<div><strong>${catalog[b.kind].name}</strong><small>${demolish?'拆除將退還 '+money(b.paid/2):park.connected(b)?'已連接入口道路':'尚未連接入口道路'}</small></div>`+
     (demolish?button('refund','確認拆除',true)+button('back','返回'):button('move','移動')+button('remove','拆除')+button('cancel','關閉'))
+   if(park.rides.has(b.id))content+='<div id="rideDetails"></div>'+button('operate',park.rides.get(b.id)!.open?'停止營運':'開放營運')
   }else{
    content='<div class="categories"><strong>建造工具</strong>'+[...new Set(kinds.map(k=>catalog[k].category))].map(c=>button('cat-'+c,c,c===category)).join('')+'</div>'
    if(category)content+='<div class="choices">'+kinds.filter(k=>catalog[k].category===category).map(k=>button('kind-'+k,`${catalog[k].name} <small>${money(catalog[k].cost)} · ${catalog[k].w}×${catalog[k].h}</small>`)).join('')+'</div>'
@@ -69,8 +73,9 @@ export function workshop(scene:T.Scene,park:Park,shadows:()=>void){
   if(action.startsWith('kind-')){clear();chosen=action.slice(5) as Kind}
   if(action==='rotate')turn=(turn+1)%4
   if(action==='cancel')clear()
-  if(action==='move'&&current!==undefined){const b=park.buildings.get(current)!;chosen=b.kind;moving=b.id;turn=b.turn;target={col:b.col,row:b.row}}
-  if(action==='remove')demolish=true
+  if(action==='operate'&&current!==undefined){const ride=park.rides.get(current)!;ride.open=!ride.open}
+  if(action==='move'&&current!==undefined&&!park.rides.get(current)?.busy){const b=park.buildings.get(current)!;chosen=b.kind;moving=b.id;turn=b.turn;target={col:b.col,row:b.row}}
+  if(action==='remove'&&!park.rides.get(current!)?.busy)demolish=true
   if(action==='back')demolish=false
   if(action==='refund'&&demolish&&current!==undefined){park.remove(current);clear();sync()}
   const p=draft()
@@ -84,5 +89,16 @@ export function workshop(scene:T.Scene,park:Park,shadows:()=>void){
  }
  sync();render()
  function choose(c:Point,outside=false){if(outside&&!chosen)return;target=c;demolish=false;if(!chosen){current=park.at(c)?.id;category=''}render()}
- return {choose,canInspect:()=>!chosen}
+ function update(){
+  for(const [id,ride] of park.rides){const model=models.get(id);if(model)animateRide(model,park.buildings.get(id)!,ride)}
+  const balance=money(park.cash);if(cash.textContent!==balance)cash.textContent=balance
+  const details=document.querySelector('#rideDetails'),ride=park.rides.get(current!)
+  if(!details||!ride)return
+  const line=`${rideLabels[ride.state]} · 票價 ${money(ride.spec.price)} · 排隊 ${ride.queue.length}/${ride.spec.lineLimit} · 搭乘 ${ride.seats.length}/${ride.spec.capacity} · 剩餘 ${Math.ceil(ride.remaining)} 秒 · 接待 ${ride.served} 人 · 收入 ${money(ride.revenue)}${ride.busy?'｜有遊客使用，暫停移動與拆除':''}`
+  if(details.textContent!==line)details.textContent=line
+  for(const action of ['move','remove','refund']){
+   const btn=toolbar.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);if(btn)btn.disabled=ride.busy
+  }
+ }
+ return {choose,canInspect:()=>!chosen,update,pose:(g:Visitor,v:T.Vector3,q?:T.Quaternion)=>visitorPose(park,models,g,v,q)}
 }

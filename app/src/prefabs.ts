@@ -17,25 +17,50 @@ export function prefab(model:string){
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize()))
   const mid=start.lerp(end,.5);part(g,mid.x,mid.y,mid.z,c)
  }
+ const housing=new T.Group();group.add(housing)
+ let parent=housing,origin=new T.Vector3()
+ function flush(parent:T.Group,origin:T.Vector3){
+ for(const [color,geos] of parts){
+  const mesh=new T.Mesh(mergeGeometries(geos).translate(-origin.x,-origin.y,-origin.z),new T.MeshStandardMaterial({color,roughness:.82}))
+  mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);geos.forEach(g=>g.dispose())
+ }
+  parts.clear()
+ }
+ function rotor(height:number){
+  flush(parent,origin);parent=new T.Group();parent.name='rotor';housing.add(parent)
+  origin=new T.Vector3(0,height,0);parent.position.copy(origin)
+ }
+ function seat(node:T.Object3D,i:number,x:number,y:number,z:number){
+  const anchor=new T.Object3D();anchor.name='seat-'+i;anchor.position.set(x,y,z);node.add(anchor);return anchor
+ }
+ if(['ship','carousel','wheel'].includes(model)){housing.scale.z=.72;housing.position.z=-.24}
  if(model==='paving'){
   for(let i=0;i<2;i++)for(let j=0;j<2;j++)box(i*.5-.25,.036,j*.5-.25,.49,.068,.49,['#b6b2a3','#c4bdae','#bcb7a8'][i+j])
  }else if(model==='wheel'){
   box(0,.08,0,4.7,.16,2.8,'#aaa293')
   for(const z of [-.9,.9])for(const x of [-1.5,1.5])beam([x,.1,z],[0,2.55,z*.44],.082,blue)
+  rotor(2.55)
   for(const z of [-.32,.32])part(new T.TorusGeometry(2,.065,10,64),0,2.55,z,cream)
-  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=2*Math.cos(a),y=2.55+2*Math.sin(a)
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,x=2*Math.cos(a),y=2.55+2*Math.sin(a)
    beam([0,2.55,.32],[x,y,.32],.035,gold);beam([x,y,-.32],[x,y,.32],.045,iron)
-   box(x,y-.2,0,.42,.3,.48,i%2?blue:red)
+   const cabin=new T.Group();cabin.name='cabin-'+i;cabin.position.set(x,y-2.55,0);parent.add(cabin)
+   const tub=new T.Mesh(new T.BoxGeometry(.7,.28,.62),new T.MeshStandardMaterial({color:i%2?blue:red}))
+   tub.position.y=-.24;cabin.add(tub)
+   seat(cabin,2*i,-.16,-.25,0);seat(cabin,2*i+1,.16,-.25,0)
   }
  }else if(model==='carousel'){
+  housing.scale.set(.79,.93,.79);housing.position.z=-.33
+  rotor(0)
   cyl(0,.15,0,1.8,1.87,.3,wood);cyl(0,1,0,.21,.25,1.8,cream)
-  for(let i=0;i<10;i++){const a=i*Math.PI/5,x=1.35*Math.cos(a),z=1.35*Math.sin(a)
-   cyl(x,1,z,.035,.035,1.6,gold);oval(x,.86,z,.27,.14,.12,i%2?cream:wood);oval(x+.19,1,z,.1,.17,.09,cream)
-   const roof=new T.CylinderGeometry(.09,1.88,.67,6,1,false,a,Math.PI/5)
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=1.35*Math.cos(a),z=1.35*Math.sin(a)
+   seat(parent,i,x,.73,z).rotation.y=-a;cyl(x,1,z,.035,.035,1.6,gold);oval(x,.86,z,.27,.14,.12,i%2?cream:wood);oval(x+.19,1,z,.1,.17,.09,cream)
+   const roof=new T.CylinderGeometry(.09,1.88,.67,6,1,false,a,Math.PI/6)
    part(roof,0,2.01,0,i%2?red:cream)
   }oval(0,2.43,0,.09,.13,.09,gold)
  }else if(model==='ship'){
   for(const z of [-1,1])for(const x of [-1.55,1.55])beam([x,.1,z],[0,2.8,z*.7],.095,wood)
+  rotor(2.8)
+  for(let i=0;i<12;i++)seat(parent,i,(i%6-2.5)*.53,1-2.8,i<6?-.22:.22)
   for(const x of [-1.65,1.65])beam([x,.82,0],[0,2.8,0],.06,iron)
   oval(0,.67,0,2.12,.46,.64,wood);box(0,.92,0,3.65,.1,.94,cream)
   for(let i=-2;i<=2;i++)box(i*.63,1.1,0,.12,.35,.88,red)
@@ -60,9 +85,6 @@ export function prefab(model:string){
    else{cyl(0,1.68,0,.29,.2,.55,red);cyl(0,1.97,0,.31,.31,.05,cream);beam([0,1.97,0],[.12,2.25,0],.025,wood)}
   }
  }
- for(const [color,geos] of parts){
-  const mesh=new T.Mesh(mergeGeometries(geos),new T.MeshStandardMaterial({color,roughness:.82}))
-  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);geos.forEach(g=>g.dispose())
- }
+ flush(parent,origin)
  templates.set(model,group);return group.clone()
 }

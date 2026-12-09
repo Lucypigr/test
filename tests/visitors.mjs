@@ -30,9 +30,9 @@ const empty=new Visitors(new Park(),options);empty.setEnabled(true);until(empty,
 {
  const {sim,park,ride}=setup(),cash=park.cash
  until(sim,()=>sim.guests.size===1)
- const g=[...sim.guests.values()][0];until(sim,()=>g.state==='Visiting')
+ const g=[...sim.guests.values()][0];until(sim,()=>g.state==='Boarding')
  assert.deepEqual(point(Math.round(g.x),Math.round(g.z)),doorway(ride))
- until(sim,()=>!sim.guests.has(g.id));assert.ok(g.visited.has(ride.id));assert.equal(park.cash,cash)
+ until(sim,()=>!sim.guests.has(g.id));assert.ok(g.visited.has(ride.id));assert.equal(park.cash,cash+25)
 }
 for(const action of ['move','remove']){
  const {sim,park,ride}=setup()
@@ -70,22 +70,23 @@ console.log('A* routes, disconnected roads, doors, visits, capacity, target edit
  const g=[...sim.guests.values()][0],bridge=park.at(point(15,26))
  park.remove(bridge.id)
  let usedBypass=false
- for(let i=0;i<900&&g.state!=='Visiting';i++){
+ for(let i=0;i<900&&g.state!=='Boarding';i++){
   const {x,z}=g;sim.step(1/30)
   assert.ok(Math.hypot(g.x-x,g.z-z)<=g.speed/30+1e-7)
   assert.ok(walkable(park,point(Math.round(g.x),Math.round(g.z))))
   if(Math.round(g.x)===16)usedBypass=true
  }
- assert.ok(usedBypass);assert.equal(g.state,'Visiting')
+ assert.ok(usedBypass);assert.equal(g.state,'Boarding')
 }
 // An interrupted visit selects the new reachable attraction and keeps completed visits distinct.
 {
  const {sim,park,ride}=setup()
- until(sim,()=>[...sim.guests.values()].some(g=>g.state==='Visiting'))
+ until(sim,()=>[...sim.guests.values()].some(g=>g.state==='Boarding'))
  const g=[...sim.guests.values()][0]
  const another=place(park,'carousel',16,18,1)
- park.remove(ride.id);sim.step(1/30)
+ park.remove(ride.id);assert.ok(park.buildings.has(ride.id))
+ until(sim,()=>g.target?.id===another.id)
  assert.equal(g.target.id,another.id)
  until(sim,()=>g.visited.has(another.id))
- assert.equal(g.visited.size,1)
+ assert.equal(g.visited.size,2)
 }
